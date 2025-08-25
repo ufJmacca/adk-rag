@@ -1,27 +1,25 @@
-FROM python
+# Use a lightweight Python base image
+FROM python:latest
 
-ARG PUID=1000
-ARG PGID=1000
-
-RUN apt-get update
-RUN addgroup --gid $PGID appuser && adduser --uid $PUID --gid $PGID --shell /bin/bash appuser
-
-
+# Set the working directory inside the container
 WORKDIR /app
 
+# Copy requirements.txt and install Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy all application files into the container
 COPY . .
 
-# Install Node js for gemini
-RUN apt-get install -y nodejs npm
+# Create a directory for conversations if it doesn't exist
+RUN mkdir -p conversations
 
-RUN node -v
-RUN npm -v
+# Expose the port Streamlit runs on
+EXPOSE 8501
 
-# Install Gemini CLI
-RUN npm install -g @google/gemini-cli
+# Create a startup script to handle ingestion and then run the app
+# This script will check if faiss_index exists and run ingest.py if not.
+RUN chmod +x start.sh
 
-RUN pip install -r requirements.txt
-
-USER appuser
-
-ENTRYPOINT [ "bash" ]
+# Define the command to run the application
+CMD ["./start.sh"]
