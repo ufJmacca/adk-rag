@@ -1,10 +1,16 @@
+version: '3.8'
+
 services:
-  rag:
-    build:
-      context: .
-      args:
-        PUID: ${PUID:-1000}
-        PGID: ${PGID:-1000}
+  rag-app:
+    build: .
+    ports:
+      - "8501:8501"
     volumes:
-      - .:/app
-    tty: true
+      - ./faiss_index:/app/faiss_index # Bind mount for FAISS index
+      - ./conversations:/app/conversations # Bind mount for conversations
+    environment:
+      # Pass through environment variables for LiteLLM configuration
+      - LITELLM_BASE_URL=${LITELLM_BASE_URL}
+      - LITELLM_LLM_MODEL=${LITELLM_LLM_MODEL}
+      - LITELLM_EMBEDDING_MODEL=${LITELLM_EMBEDDING_MODEL}
+      - LITELLM_API_KEY=${LITELLM_API_KEY}

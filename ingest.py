@@ -1,10 +1,18 @@
 
 import json
-from langchain_community.embeddings import OllamaEmbeddings
+import os
+from dotenv import load_dotenv
+from langchain_community.embeddings import LiteLLMEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain.docstore.document import Document
 
 def main():
+    load_dotenv() # Load environment variables from .env file
+
+    LITELLM_BASE_URL = os.getenv("LITELLM_BASE_URL")
+    LITELLM_EMBEDDING_MODEL = os.getenv("LITELLM_EMBEDDING_MODEL")
+    LITELLM_API_KEY = os.getenv("LITELLM_API_KEY")
+
     print("Starting data ingestion...")
     
     # Load the parsed data
@@ -23,13 +31,14 @@ def main():
 
     print(f"Created {len(documents)} documents with prefixes.")
 
-    # Initialize Ollama embeddings
-    embeddings = OllamaEmbeddings(
-        base_url="http://192.168.0.32:11434",
-        model="nomic-embed-text"
+    # Initialize LiteLLM embeddings
+    embeddings = LiteLLMEmbeddings(
+        litellm_api_base=LITELLM_BASE_URL,
+        model_name=LITELLM_EMBEDDING_MODEL,
+        api_key=LITELLM_API_KEY # Pass API key if required by your LiteLLM service
     )
 
-    print("Initialized Ollama embeddings.")
+    print("Initialized LiteLLM embeddings.")
 
     # Create and save the FAISS vector store
     print("Creating FAISS vector store...")
