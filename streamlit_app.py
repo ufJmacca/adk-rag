@@ -1,21 +1,26 @@
-
 import streamlit as st
 import json
 import os
 import uuid
 from datetime import datetime
+from dotenv import load_dotenv
 
 from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import OllamaEmbeddings
-from langchain_community.llms import Ollama
+from langchain_community.embeddings import LiteLLMEmbeddings
+from langchain_community.llms import LiteLLM
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
 
+# Load environment variables from .env file
+load_dotenv()
+
 # --- Configuration --- 
-OLLAMA_BASE_URL = "http://192.168.0.32:11434"
-OLLAMA_LLM_MODEL = "gpt-oss:20b"
-OLLAMA_EMBEDDING_MODEL = "nomic-embed-text"
+LITELLM_BASE_URL = os.getenv("LITELLM_BASE_URL")
+LITELLM_LLM_MODEL = os.getenv("LITELLM_LLM_MODEL")
+LITELLM_EMBEDDING_MODEL = os.getenv("LITELLM_EMBEDDING_MODEL")
+LITELLM_API_KEY = os.getenv("LITELLM_API_KEY") # Get API key
+
 FAISS_INDEX_PATH = "faiss_index"
 CONVERSATIONS_DIR = "conversations"
 
@@ -42,16 +47,18 @@ def load_conversation(session_id):
 @st.cache_resource
 def setup_rag_chain():
     print("Setting up RAG chain...")
-    embeddings = OllamaEmbeddings(
-        base_url=OLLAMA_BASE_URL,
-        model=OLLAMA_EMBEDDING_MODEL
+    embeddings = LiteLLMEmbeddings(
+        litellm_api_base=LITELLM_BASE_URL,
+        model_name=LITELLM_EMBEDDING_MODEL,
+        api_key=LITELLM_API_KEY
     )
     vector_store = FAISS.load_local(FAISS_INDEX_PATH, embeddings, allow_dangerous_deserialization=True)
     retriever = vector_store.as_retriever()
 
-    llm = Ollama(
-        base_url=OLLAMA_BASE_URL,
-        model=OLLAMA_LLM_MODEL
+    llm = LiteLLM(
+        litellm_api_base=LITELLM_BASE_URL,
+        model_name=LITELLM_LLM_MODEL,
+        api_key=LITELLM_API_KEY
     )
 
     template = """
@@ -136,4 +143,3 @@ if prompt := st.chat_input("Ask a question about adk-python..."):
     
     # Save conversation after each turn
     save_conversation(st.session_state.session_id, st.session_state.messages)
-
